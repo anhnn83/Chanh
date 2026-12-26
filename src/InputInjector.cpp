@@ -1,8 +1,9 @@
 #include "InputInjector.h"
+#include "DataType.h"
 
-// Maximum characters in a single word + ZWJ + backspaces headroom.
-// 1 ZWJ + 64 backspaces + 256 unicode chars = 321 INPUT structs worst case.
-#define MAX_INPUTS 321
+// Buffer capacity for macro results up to 511 UTF-16 code units (down+up) + backspaces + dummy + trailing VK.
+static constexpr int MAX_INPUTS = 1280;
+static_assert(MAX_INPUTS >= 1280, "MAX_INPUTS must accommodate 511-char macro + dummy + backspaces + trailing VK");
 
 namespace ChanhIME {
 
@@ -20,56 +21,82 @@ static void FillUnicodeInput(INPUT* inp, wchar_t ch, DWORD flags) {
 
 // ---------------------------------------------------------------------------
 // Internal helper – fill an INPUT for a virtual-key keydown/keyup pair.
+// Uses explicit LLKHF_EXTENDED propagation instead of guessing by VK code.
 // ---------------------------------------------------------------------------
-static void FillVkInput(INPUT* inp, WORD vk, DWORD flags) {
+static void FillVkInput(INPUT* inp, WORD vk, DWORD flags, bool isExtended = false) {
     inp->type           = INPUT_KEYBOARD;
     inp->ki.wVk         = vk;
     inp->ki.wScan       = (WORD)MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
-    inp->ki.dwFlags     = flags;
+    inp->ki.dwFlags     = flags | (isExtended ? KEYEVENTF_EXTENDEDKEY : 0);
     inp->ki.time        = 0;
     inp->ki.dwExtraInfo = InputInjector::MAGIC_EXTRA_INFO;
 }
 
 // ---------------------------------------------------------------------------
-// ReplaceText – the core batched injection.
-//
-// Layout of the single INPUT array:
-//   [0]      ZWJ down
-//   [1]      ZWJ up
-//   [2..2+2*bs-1]   bs*(VK_BACK down + VK_BACK up)
-//   remaining       newText unicode pairs
+// BuildReplaceTextInputs – builds the atomic SendInput buffer.
 // ---------------------------------------------------------------------------
-void InputInjector::ReplaceText(int backspaceCount, const wchar_t* newText, int newTextLen) {
-    if (backspaceCount <= 0 && newTextLen <= 0) return;
+int InputInjector::BuildReplaceTextInputs(int backspaceCount, const wchar_t* newText, int newTextLen,
+                                          WORD trailingVk, bool trailingExtended,
+                                          INPUT* outInputs, int maxInputs) {
+    if (!outInputs || maxInputs <= 0) return 0;
+    if (backspaceCount <= 0 && newTextLen <= 0 && trailingVk == 0) return 0;
 
-    INPUT inputs[256];
     int idx = 0;
 
-    // 1. ZWJ DUMMY INJECTION (Chrome/Excel Autocomplete Breaker)
-    // We only inject the dummy if we are actually replacing text (backspaceCount > 0).
-    // 1. Dummy character to wake up the target window caret.
-    // ZWJ (\u200D) and ZWSP (\u200B) are dropped by strict editors like GitHub/CodeMirror.
-    // To be 100% bulletproof across all editors, we use a standard printable letter ('a').
-    // Since it's inserted and immediately backspaced within the same OS event batch,
-    // it never flashes on screen and safely clears any autocomplete selection.
-    bool useDummy = (backspaceCount > 0);
-    if (useDummy) {
-        // Dùng Dấu cách (Space) để ép Chrome ngắt Autocomplete
-        FillUnicodeInput(&inputs[idx++], L' ', 0);               // Dummy down
-        FillUnicodeInput(&inputs[idx++], L' ', KEYEVENTF_KEYUP); // Dummy up
+    // 1. U+202F dummy character to break browser/Excel autocomplete selection.
+    // Guarded with backspaceCount > 0 && backspaceCount < MAX_BUFF - 1 (matching Vikey Core.cpp:421).
+    bool useDummy = (backspaceCount > 0 && backspaceCount < MAX_BUFF - 1);
+    if (useDummy && idx + 1 < maxInputs) {
+        FillUnicodeInput(&outInputs[idx++], DUMMY_CHAR, 0);               // Dummy down
+        FillUnicodeInput(&outInputs[idx++], DUMMY_CHAR, KEYEVENTF_KEYUP); // Dummy up
     }
+
     // 2. DELETION (Erase the dummy + the original characters)
     int totalBs = backspaceCount + (useDummy ? 1 : 0);
-    for (int i = 0; i < totalBs && idx + 1 < 256; i++) {
-        FillVkInput(&inputs[idx++], VK_BACK, 0);
-        FillVkInput(&inputs[idx++], VK_BACK, KEYEVENTF_KEYUP);
+    for (int i = 0; i < totalBs && idx + 1 < maxInputs; i++) {
+        FillVkInput(&outInputs[idx++], VK_BACK, 0, false);
+        FillVkInput(&outInputs[idx++], VK_BACK, KEYEVENTF_KEYUP, false);
     }
 
     // 3. INSERTION (New Text)
-    for (int i = 0; i < newTextLen && idx + 1 < 256; i++) {
-        FillUnicodeInput(&inputs[idx++], newText[i], 0);
-        FillUnicodeInput(&inputs[idx++], newText[i], KEYEVENTF_KEYUP);
+    // Separate trailing L'\n' / L'\t' and send via VK_RETURN / VK_TAB instead of KEYEVENTF_UNICODE.
+    WORD trailingSpecialVk = trailingVk;
+    bool trailingSpecialExt = trailingExtended;
+    int textLen = newTextLen;
+    if (textLen > 0 && newText != nullptr && trailingSpecialVk == 0) {
+        wchar_t lastCh = newText[textLen - 1];
+        if (lastCh == L'\n') {
+            trailingSpecialVk = VK_RETURN;
+            trailingSpecialExt = false;
+            textLen--;
+        } else if (lastCh == L'\t') {
+            trailingSpecialVk = VK_TAB;
+            trailingSpecialExt = false;
+            textLen--;
+        }
     }
+
+    for (int i = 0; i < textLen && idx + 1 < maxInputs; i++) {
+        FillUnicodeInput(&outInputs[idx++], newText[i], 0);
+        FillUnicodeInput(&outInputs[idx++], newText[i], KEYEVENTF_KEYUP);
+    }
+
+    if (trailingSpecialVk != 0 && idx + 1 < maxInputs) {
+        FillVkInput(&outInputs[idx++], trailingSpecialVk, 0, trailingSpecialExt);
+        FillVkInput(&outInputs[idx++], trailingSpecialVk, KEYEVENTF_KEYUP, trailingSpecialExt);
+    }
+
+    return idx;
+}
+
+// ---------------------------------------------------------------------------
+// ReplaceText – the core batched injection.
+// ---------------------------------------------------------------------------
+void InputInjector::ReplaceText(int backspaceCount, const wchar_t* newText, int newTextLen,
+                                WORD trailingVk, bool trailingExtended) {
+    INPUT inputs[MAX_INPUTS];
+    int idx = BuildReplaceTextInputs(backspaceCount, newText, newTextLen,
+                                     trailingVk, trailingExtended, inputs, MAX_INPUTS);
 
     // 4. PURE ATOMIC INJECTION (Send everything in 1 tick)
     if (idx > 0) {

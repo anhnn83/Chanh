@@ -1,56 +1,62 @@
 #pragma once
 #include <windows.h>
-#include "ChanhData.h" // <- Đổi include
+#include <functional>
+#include <memory>
+#include <string>
 #include "InputInjector.h"
 #include "KeyboardHookManager.h"
 
-namespace Chanh { // <- Đổi tên namespace
+class VikeyDriver;
 
-struct MyKey {
-    wchar_t raw;       
-    wchar_t output;    
+namespace Chanh {
+
+struct KeyAction {
+    bool handled = false;
+    int backspaceCount = 0;
+    std::wstring text;
+    WORD trailingVk = 0;
+    bool trailingExtended = false;
+    bool languageChanged = false;
+    bool isVietnamese = true;
 };
 
 class TelexEngine {
 public:
+    using LanguageCallback = std::function<void(bool vietnamese)>;
+
     TelexEngine();
+    ~TelexEngine();
+
+    // Pure engine step (does not call SendInput or GetAsyncKeyState).
+    KeyAction ProcessKey(DWORD vk, bool shiftDown, bool capsOn, bool isExtended, double nowSeconds);
+
     void OnKeyDown(ChanhIME::InputHookManager* sender, ChanhIME::HookKeyEventArgs& e);
     void OnKeyUp(ChanhIME::InputHookManager* sender, ChanhIME::HookKeyEventArgs& e);
     void ResetFull();
-    void CommitWord();
+    void ResetAfterShortcut(bool isCtrlOrWin);
+    void ManualSwitch(double nowSeconds);
+    void SetLanguage(int language);
+    void SyncSettings();
+    void SetLanguageCallback(LanguageCallback cb);
+    bool IsVietnamese() const;
+
+    // Non-Latin input language guard (CJK, etc.): bypasses Telex & auto-switch when active.
+    static bool IsOtherInputLanguage(HKL hkl);
+    static bool IsOtherInputLanguage();
 
 private:
-    MyKey _buffer[MAX_BUFFER];
-    int   _bufferCount;
-    wchar_t _text[MAX_BUFFER];
-    int     _textLen;
-    void NormalizeTone();
-    int  _toneIndex;
-    wchar_t _lastOutput[MAX_BUFFER];
-    int     _lastOutputLen;
+    VikeyDriver& Driver();
+    void ApplySettingsToDriver();
+    void ResetEnTracking();
 
-    MyKey   _savedBuffer[MAX_BUFFER];
-    int     _savedBufferCount;
-    wchar_t _savedText[MAX_BUFFER];
-    int     _savedTextLen;
-    int     _savedToneIndex;
-    bool    _canRestore;
+    std::unique_ptr<VikeyDriver> _driver;
+    LanguageCallback _onLanguageChanged;
 
-    void SaveState();
-    bool ApplyDoubleKeys(wchar_t key);
-    bool ApplyHookKeys(wchar_t key);
-    bool ApplyToneMarks(int toneIndex);
-    void StripAllTones();
-    int FindTonePosition() const;
-    void UpdateScreen(const wchar_t* newOutput, int newOutputLen);
-    void Commit(int extraBs = 0);
-    void FallbackToRaw();
-    bool ShouldBypassWord() const;
-    void ResetState();
-
-    static bool IsAlpha(wchar_t ch);
-    static wchar_t ToLowerViet(wchar_t c);
-    static wchar_t ToUpperViet(wchar_t c);
+    // EN-mode parity tracking (D51 ←/→ round-trip and _enAfterShortcut).
+    int  _enNavOffset = 0;
+    int  _enLetterCount = 0;
+    bool _enHasPrev = false;
+    bool _enAfterShortcut = false;
 };
 
-}
+} // namespace Chanh

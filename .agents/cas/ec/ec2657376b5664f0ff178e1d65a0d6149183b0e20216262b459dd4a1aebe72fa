@@ -1,0 +1,42 @@
+# Task Plan
+Last Updated: 2026-12-26T10:31:00.399Z
+
+# TASK_PLAN — Thay lõi gõ tiếng Việt của Chanh bằng `vikey_engine`
+
+Mục tiêu: Giữ nguyên khung Win32 siêu nhẹ, offline 100%, **App Bypass (`ExcludeManager`)** và **Gõ tắt (`MacroManager`)** của **Chanh**, thay bộ lõi `ChanhEngine` bằng `vikey_engine` (`VikeyDriver` + Telex/Auto-switch/Undo) từ `D:\Project\Vikey`.
+
+## Kế hoạch 6 bước
+
+- [x] **Bước 1: Đưa `vikey_engine` vào cấu trúc build của Chanh**
+  - Chép từ `D:\Project\Vikey\Engine\` vào `third_party/vikey_engine/`:
+    - `.cpp`: `Engine.cpp`, `Vietnamese.cpp`, `SmartSwitchKey.cpp`, `Driver.cpp` (bỏ `TouchModel.cpp`).
+    - `.h` / `.inc`: `Engine.h`, `Driver.h`, `DataType.h`, `Vietnamese.h`, `SmartSwitchKey.h`, `AutoSwitchData.h`, `BigramData.h`, `EnglishFormsData.h`, `TeencodeData.h`, `KeepWords.inc`, `platforms/mac.h`.
+  - Chép `D:\Project\Vikey\Windows\App\KeyMap.h` vào `src/KeyMap.h`.
+  - Cập nhật `CMakeLists.txt`: tạo static lib `vikey_engine` (`/utf-8 /W0 /EHsc /O2 /bigobj`, `NOMINMAX`, `WIN32_LEAN_AND_MEAN`, `_CRT_SECURE_NO_WARNINGS`), link vào `chanh`, gỡ `src/ChanhData.cpp` (dọn `ChanhData.h/.cpp` sau khi ổn định).
+
+- [x] **Bước 2: Viết lại `src/ChanhEngine.h/.cpp` thành Adapter bọc `VikeyDriver`**
+  - Giữ giao diện công khai gọn (`OnKeyDown`, `OnKeyUp`, `ResetFull`, `ManualSwitch`, `SyncSettings`, callback đổi ngôn ngữ).
+  - Đồng bộ cấu hình Chanh sang biến global Vikey: `g_normalizeTone -> vUseModernOrthography`, `g_shortcutW -> vTelexStyle` (`0` = Telex chuẩn, `1` = Simple Telex 1), bật `vCheckSpelling = 1`, `vRestoreIfWrongSpelling = 1`, `vTeencode = 1`, `vAutoSwitchByTyping = 1`.
+  - Map `e.keyCode` qua `vikey::engineKey(...)`; xử lý `unmodeledKeyEndsWord` / `KEY_EMPTY` bằng `resetContext()` + pass-through.
+  - Tính `shift = (ShiftDown ^ (isLetter && CapsLockOn))`, gọi `VikeyDriver::press(key, shift, nowSeconds)`.
+  - Tối ưu pass-through: khi `VKEdit` chỉ là phím gốc (không sửa/thêm dấu/auto-switch/undo), giữ `e.handled = false` để Windows xử lý tự nhiên.
+  - Khi `edit.languageChanged == true`, gọi callback cập nhật `g_enabled` và tray icon.
+
+- [x] **Bước 3: Nâng cấp `src/InputInjector.cpp` và `src/KeyboardHookManager.cpp`**
+  - `InputInjector.cpp`: tăng buffer `INPUT` từ `256` lên `512`; tách ký tự `L'\n'` / `L'\t'` ở cuối `newText` gửi bằng `VK_RETURN` / `VK_TAB` thay vì `KEYEVENTF_UNICODE`.
+  - `KeyboardHookManager.cpp`: xử lý lặp phím `VK_BACK` khi giữ đè (không bỏ qua bởi debounce bitmask) để buffer của `VikeyDriver` luôn khớp chữ trên màn hình.
+
+- [x] **Bước 4: Cập nhật luồng sự kiện trong `src/main.cpp`**
+  - Cho phép `VikeyDriver` nhận phím cả khi `g_enabled == false` (trừ khi `g_isGameFocused == true` / App Bypass) để Auto-switch Anh → Việt hoạt động.
+  - Chỉ chạy `MacroManager` khi `g_enabled == true` (hoặc theo cấu hình mong muốn) và `ResetFull()` ngay sau khi Macro bung chữ.
+  - Cập nhật `Toggle()` gọi `g_engine.ManualSwitch(now)` để kích hoạt tạm nghỉ auto-switch 5 giây (`pauseAfterManual = 5`).
+  - Trong `WinEventProc` (`EVENT_SYSTEM_FOREGROUND`) và `OnMouseClickHook`: gọi cả `g_engine.ResetFull()` và `MacroManager::GetInstance().ResetBuffer()`.
+
+- [x] **Bước 5: Nối `src/SettingsUI.cpp` với cấu hình mới**
+  - Giữ nguyên 2 cột **Gõ tắt (Macro)** và **Danh sách ngủ đông (App Bypass)**.
+  - Gọi `g_engine.SyncSettings()` ngay khi người dùng tick/bỏ tick `Chuẩn hóa dấu` hoặc `Gõ w = ư`.
+  - *(Tùy chọn)* Thêm checkbox `Tự chuyển Việt ↔ Anh (Auto-switch)` ở footer.
+
+- [x] **Bước 6: Build & kiểm thử thực tế**
+  - Build Release x64 (`/MT`) bằng CMake; kiểm tra `chanh.exe` không link thư viện mạng (`dumpbin /dependents`).
+  - Kiểm thử 6 kịch bản: Telex bỏ dấu tự do, Auto-switch 2 chiều (`more`, `treen`, `this makes sense`), từ khóa code (`var`, `const`, `git push`, `my_var`), Undo bằng `Backspace`, Macro (`=))`, `11`), và App Bypass (`ExcludeManager`).

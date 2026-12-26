@@ -1,0 +1,121 @@
+Lines 1-120 of 390 in src/main.cpp:
+1 | 
+2 | #include <windows.h>
+3 | #include <shellapi.h>
+4 | #include <winreg.h>
+5 | #include "ChanhData.h"
+6 | #include "ChanhEngine.h"
+7 | #include "KeyboardHookManager.h"
+8 | #include "InputInjector.h"
+9 | #include "MacroManager.h"
+10 | #include "SettingsUI.h"
+11 | #include "ExcludeManager.h"
+12 | #include <math.h>
+13 | bool g_normalizeTone = true; // Đổi thành true để mặc định bật
+14 | bool g_shortcutW = true;     // Thêm biến mới: mặc định bật w = ư
+15 | bool g_isGameFocused = false;
+16 | HWINEVENTHOOK g_winEventHook = nullptr;
+17 | 
+18 | #define WM_TRAYICON (WM_USER + 1)
+19 | 
+20 | #define IDM_TOGGLE 1001
+21 | #define IDM_AUTOSTART 1002
+22 | #define IDM_ABOUT 1003
+23 | #define IDM_EXIT 1004
+24 | 
+25 | HWND g_hWnd = nullptr;
+26 | NOTIFYICONDATAW g_nid = { 0 };
+27 | Chanh::TelexEngine g_engine;
+28 | ChanhIME::InputHookManager* g_hookManager = nullptr;
+29 | 
+30 | bool g_enabled = true;
+31 | HICON g_iconOn = nullptr;
+32 | HICON g_iconOff = nullptr;
+33 | bool g_pendingToggle = false;
+34 | 
+35 | HICON CreateTrayIcon(COLORREF themeColor) {
+36 |     int width = GetSystemMetrics(SM_CXSMICON);  // Chiều rộng tối đa
+37 |     int height = GetSystemMetrics(SM_CYSMICON); // Chiều cao tối đa
+38 |     
+39 |     HDC hdc = GetDC(nullptr);
+40 |     HDC hMemDC = CreateCompatibleDC(hdc);
+41 |     HDC hMaskDC = CreateCompatibleDC(hdc);
+42 |     
+43 |     HBITMAP hBitmap = CreateCompatibleBitmap(hdc, width, height);
+44 |     HBITMAP hMask = CreateBitmap(width, height, 1, 1, nullptr);
+45 |     
+46 |     HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemDC, hBitmap);
+47 |     HBITMAP hOldMask = (HBITMAP)SelectObject(hMaskDC, hMask);
+48 |     
+49 |     RECT rect = { 0, 0, width, height };
+50 |     
+51 |     // 1. Nền Mask trắng (xuyên thấu), nền Color đen (Bắt buộc để trong suốt XOR hoạt động đúng)
+52 |     FillRect(hMaskDC, &rect, (HBRUSH)GetStockObject(WHITE_BRUSH));
+53 |     FillRect(hMemDC, &rect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+54 |     
+55 |     int cx = width / 2;
+56 |     int cy = height / 2;
+57 |     
+58 |     // --- KHẮC PHỤC LỖI VIỀN ĐEN ---
+59 |     // Tuyệt đối không dùng PEN (viền) để đảm bảo hình Mask và Color khớp nhau 100% đến từng pixel
+60 |     SelectObject(hMaskDC, GetStockObject(NULL_PEN));
+61 |     SelectObject(hMemDC, GetStockObject(NULL_PEN));
+62 |     
+63 |     // 2. Vẽ hình tròn lên Mask (Bằng kích thước tối đa 0 -> width)
+64 |     SelectObject(hMaskDC, GetStockObject(BLACK_BRUSH));
+65 |     Ellipse(hMaskDC, 0, 0, width, height); 
+66 |     
+67 |     // 3. Chuẩn bị cọ màu
+68 |     HBRUSH hThemeBrush = CreateSolidBrush(themeColor);
+69 |     HBRUSH hWhiteBrush = CreateSolidBrush(RGB(255, 255, 255));
+70 |     HPEN hWhitePen = CreatePen(PS_SOLID, 1, RGB(255, 255, 255));
+71 |     
+72 |     // 3.1. Vỏ ngoài (Xanh) - Phóng to kịch trần (padding = 0)
+73 |     SelectObject(hMemDC, hThemeBrush);
+74 |     Ellipse(hMemDC, 0, 0, width, height);
+75 |     
+76 |     // 3.2. Màng trắng (Trắng)
+77 |     SelectObject(hMemDC, hWhiteBrush);
+78 |     Ellipse(hMemDC, 1, 1, width - 1, height - 1);
+79 |     
+80 |     // 3.3. Ruột chanh (Xanh)
+81 |     SelectObject(hMemDC, hThemeBrush);
+82 |     Ellipse(hMemDC, 2, 2, width - 2, height - 2);
+83 |     
+84 |     // 3.4. Kẻ vạch chia múi (Trắng)
+85 |     SelectObject(hMemDC, hWhitePen);
+86 |     int inner = 2;
+87 |     int outer = width - 2;
+88 |     
+89 |     // Cắt dấu Cộng (+)
+90 |     MoveToEx(hMemDC, cx, inner, nullptr);
+91 |     LineTo(hMemDC, cx, outer);
+92 |     MoveToEx(hMemDC, inner, cy, nullptr);
+93 |     LineTo(hMemDC, outer, cy);
+94 |     
+95 |     // Cắt dấu Chéo (X)
+96 |     MoveToEx(hMemDC, inner + 1, inner + 1, nullptr);
+97 |     LineTo(hMemDC, outer - 1, outer - 1);
+98 |     MoveToEx(hMemDC, inner + 1, outer - 2, nullptr);
+99 |     LineTo(hMemDC, outer - 1, inner);
+100 |     
+101 |     // Lõi trắng ở tâm
+102 |     SelectObject(hMemDC, hWhiteBrush);
+103 |     SelectObject(hMemDC, GetStockObject(NULL_PEN));
+104 |     Ellipse(hMemDC, cx - 1, cy - 1, cx + 2, cy + 2);
+105 | 
+106 |     // Dọn dẹp
+107 |     SelectObject(hMemDC, hOldBitmap);
+108 |     SelectObject(hMaskDC, hOldMask);
+109 |     DeleteObject(hThemeBrush); DeleteObject(hWhiteBrush); DeleteObject(hWhitePen);
+110 |     DeleteDC(hMemDC); DeleteDC(hMaskDC); ReleaseDC(nullptr, hdc);
+111 |     
+112 |     // Đóng gói
+113 |     ICONINFO ii = { 0 };
+114 |     ii.fIcon = TRUE;
+115 |     ii.hbmMask = hMask;
+116 |     ii.hbmColor = hBitmap;
+117 |     HICON hIcon = CreateIconIndirect(&ii);
+118 |     
+119 |     DeleteObject(hMask); DeleteObject(hBitmap);
+120 |     return hIcon;

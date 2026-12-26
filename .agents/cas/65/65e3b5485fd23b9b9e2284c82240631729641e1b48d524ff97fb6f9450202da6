@@ -1,0 +1,8 @@
+================================================================================
+Linker Errors
+Generated: 2026-05-25T04:49:23.705Z
+Total Errors: 1
+================================================================================
+
+[LNK1104] (MSVC)
+cannot open file 'C:\Users\Admin\Downloads\Project\Chanh\build\Debug\chanh.exe' [C:\Users\Admin\Downloads\Project\Chanh\build\chanh.vcxproj]

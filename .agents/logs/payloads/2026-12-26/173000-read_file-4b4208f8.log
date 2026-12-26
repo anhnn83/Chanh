@@ -1,0 +1,121 @@
+Lines 1-120 of 153 in src/SettingsUI.cpp:
+1 | #include "SettingsUI.h"
+2 | #include "MacroManager.h"
+3 | #include "ExcludeManager.h"
+4 | #include <windows.h>
+5 | #include <commctrl.h>
+6 | 
+7 | #pragma comment(lib, "comctl32.lib")
+8 | 
+9 | extern bool g_normalizeTone;
+10 | extern bool g_shortcutW;
+11 | extern HICON g_iconOn; // Lấy icon từ main.cpp sang
+12 | 
+13 | static HFONT g_uiFont = NULL;
+14 | 
+15 | LRESULT CALLBACK SettingsWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+16 |     static HWND hListMac, hTrig, hRes, hAddMac, hDelMac;
+17 |     static HWND hListExe, hExeInput, hAddExe, hDelExe;
+18 |     static HWND hChkTone, hChkW;
+19 | 
+20 |     switch(msg) {
+21 |         case WM_CREATE: {
+22 |             INITCOMMONCONTROLSEX icex; icex.dwSize = sizeof(INITCOMMONCONTROLSEX);
+23 |             icex.dwICC = ICC_LISTVIEW_CLASSES; InitCommonControlsEx(&icex);
+24 | 
+25 |             // ============ CỘT TRÁI: GÕ TẮT ============
+26 |             CreateWindowExW(0, L"BUTTON", L"G\u00f5 t\u1eaft (Macro)", WS_CHILD | WS_VISIBLE | BS_GROUPBOX, 15, 10, 380, 260, hWnd, NULL, NULL, NULL);
+27 |             hListMac = CreateWindowExW(0, WC_LISTVIEWW, L"", WS_CHILD | WS_VISIBLE | LVS_REPORT | WS_BORDER, 30, 35, 350, 150, hWnd, (HMENU)1, NULL, NULL);
+28 |             ListView_SetExtendedListViewStyle(hListMac, LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES);
+29 |             LVCOLUMNW lvc = {0}; lvc.mask = LVCF_TEXT | LVCF_WIDTH;
+30 |             lvc.cx = 100; lvc.pszText = (LPWSTR)L"Ph\u00edm g\u00e1n"; ListView_InsertColumn(hListMac, 0, &lvc);
+31 |             lvc.cx = 245; lvc.pszText = (LPWSTR)L"K\u1ebft qu\u1ea3"; ListView_InsertColumn(hListMac, 1, &lvc);
+32 |             
+33 |             CreateWindowExW(0, L"STATIC", L"Ph\u00edm g\u00e1n:", WS_CHILD | WS_VISIBLE, 30, 200, 80, 20, hWnd, NULL, NULL, NULL);
+34 |             hTrig = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER, 30, 225, 80, 25, hWnd, NULL, NULL, NULL);
+35 |             CreateWindowExW(0, L"STATIC", L"K\u1ebft qu\u1ea3:", WS_CHILD | WS_VISIBLE, 125, 200, 80, 20, hWnd, NULL, NULL, NULL);
+36 |             hRes = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER, 125, 225, 160, 25, hWnd, NULL, NULL, NULL);
+37 |             
+38 |             hAddMac = CreateWindowExW(0, L"BUTTON", L"Th\u00eam", WS_CHILD | WS_VISIBLE, 300, 195, 80, 25, hWnd, (HMENU)2, NULL, NULL);
+39 |             hDelMac = CreateWindowExW(0, L"BUTTON", L"X\u00f3a", WS_CHILD | WS_VISIBLE, 300, 225, 80, 25, hWnd, (HMENU)3, NULL, NULL);
+40 | 
+41 |             // ============ CỘT PHẢI: NGỦ ĐÔNG ============
+42 |             CreateWindowExW(0, L"BUTTON", L"Danh s\u00e1ch ng\u1ee7 \u0111\u00f4ng (App Bypass)", WS_CHILD | WS_VISIBLE | BS_GROUPBOX, 410, 10, 380, 260, hWnd, NULL, NULL, NULL);
+43 |             hListExe = CreateWindowExW(0, WC_LISTVIEWW, L"", WS_CHILD | WS_VISIBLE | LVS_REPORT | WS_BORDER, 425, 35, 350, 150, hWnd, (HMENU)4, NULL, NULL);
+44 |             ListView_SetExtendedListViewStyle(hListExe, LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES);
+45 |             LVCOLUMNW lvcEx = {0}; lvcEx.mask = LVCF_TEXT | LVCF_WIDTH;
+46 |             lvcEx.cx = 325; lvcEx.pszText = (LPWSTR)L"T\u00ean ti\u1ebfn tr\u00ecnh (.exe)"; ListView_InsertColumn(hListExe, 0, &lvcEx);
+47 |             
+48 |             CreateWindowExW(0, L"STATIC", L"T\u00ean file Game/App (VD: csgo.exe):", WS_CHILD | WS_VISIBLE, 425, 200, 250, 20, hWnd, NULL, NULL, NULL);
+49 |             hExeInput = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER, 425, 225, 260, 25, hWnd, NULL, NULL, NULL);
+50 |             
+51 |             hAddExe = CreateWindowExW(0, L"BUTTON", L"Th\u00eam", WS_CHILD | WS_VISIBLE, 695, 195, 80, 25, hWnd, (HMENU)5, NULL, NULL);
+52 |             hDelExe = CreateWindowExW(0, L"BUTTON", L"X\u00f3a", WS_CHILD | WS_VISIBLE, 695, 225, 80, 25, hWnd, (HMENU)6, NULL, NULL);
+53 | 
+54 |             // ============ ĐƯỜNG PHÂN CÁCH (SEPARATOR) ============
+55 |             CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_ETCHEDHORZ, 15, 285, 775, 2, hWnd, NULL, NULL, NULL);
+56 | 
+57 |             // ============ PHẦN DƯỚI CÙNG (FOOTER) ============
+58 |             hChkTone = CreateWindowExW(0, L"BUTTON", L"Chu\u1ea9n h\u00f3a d\u1ea5u (òa -> o\u00e0)", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 30, 295, 250, 20, hWnd, (HMENU)7, NULL, NULL);
+59 |             SendMessage(hChkTone, BM_SETCHECK, g_normalizeTone ? BST_CHECKED : BST_UNCHECKED, 0);
+60 | 
+61 |             hChkW = CreateWindowExW(0, L"BUTTON", L"G\u00f5 w \u0111\u1ec3 \u0111\u01b0\u1ee3c \u01b0 (w = \u01b0)", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, 30, 320, 250, 20, hWnd, (HMENU)8, NULL, NULL);
+62 |             SendMessage(hChkW, BM_SETCHECK, g_shortcutW ? BST_CHECKED : BST_UNCHECKED, 0);
+63 | 
+64 |             // Label thông tin tác giả (Góc phải dưới, căn lề phải)
+65 |             CreateWindowExW(0, L"STATIC", L"Chanh v1.1 : B\u1ed9 g\u00f5 Telex Unicode\nby anhnn@dgd.vn", 
+66 |                             WS_CHILD | WS_VISIBLE | SS_RIGHT, 400, 300, 375, 40, hWnd, NULL, NULL, NULL);
+67 | 
+68 |             // Áp dụng Font Segoe UI cho toàn bộ các control con
+69 |             EnumChildWindows(hWnd, [](HWND hwnd, LPARAM lParam) -> BOOL {
+70 |                 SendMessage(hwnd, WM_SETFONT, (WPARAM)lParam, TRUE);
+71 |                 return TRUE;
+72 |             }, (LPARAM)g_uiFont);
+73 | 
+74 |             // Load dữ liệu
+75 |             auto& macros = MacroManager::GetInstance().GetMacros();
+76 |             int i = 0;
+77 |             for (auto& pair : macros) {
+78 |                 LVITEMW lvi = {0}; lvi.mask = LVIF_TEXT; lvi.iItem = i++; lvi.pszText = (LPWSTR)pair.first.c_str();
+79 |                 ListView_InsertItem(hListMac, &lvi); ListView_SetItemText(hListMac, i-1, 1, (LPWSTR)pair.second.c_str());
+80 |             }
+81 |             
+82 |             auto& exes = ExcludeManager::GetInstance().GetList();
+83 |             int j = 0;
+84 |             for (auto& app : exes) {
+85 |                 LVITEMW lvi = {0}; lvi.mask = LVIF_TEXT; lvi.iItem = j++; lvi.pszText = (LPWSTR)app.c_str();
+86 |                 ListView_InsertItem(hListExe, &lvi);
+87 |             }
+88 |             break;
+89 |         }
+90 |         case WM_COMMAND: {
+91 |             if (LOWORD(wParam) == 2) { // Thêm Macro
+92 |                 wchar_t trig[32], res[64];
+93 |                 GetWindowTextW(hTrig, trig, 32); GetWindowTextW(hRes, res, 64);
+94 |                 if (lstrlenW(trig) > 0 && lstrlenW(res) > 0) {
+95 |                     MacroManager::GetInstance().GetMacros()[trig] = res; MacroManager::GetInstance().SaveToFile();
+96 |                     int count = ListView_GetItemCount(hListMac);
+97 |                     LVITEMW lvi = {0}; lvi.mask = LVIF_TEXT; lvi.iItem = count; lvi.pszText = trig;
+98 |                     ListView_InsertItem(hListMac, &lvi); ListView_SetItemText(hListMac, count, 1, res);
+99 |                     SetWindowTextW(hTrig, L""); SetWindowTextW(hRes, L"");
+100 |                 }
+101 |             } else if (LOWORD(wParam) == 3) { // Xóa Macro
+102 |                 int sel = ListView_GetNextItem(hListMac, -1, LVNI_SELECTED);
+103 |                 if (sel != -1) {
+104 |                     wchar_t trig[32]; ListView_GetItemText(hListMac, sel, 0, trig, 32);
+105 |                     MacroManager::GetInstance().GetMacros().erase(trig); MacroManager::GetInstance().SaveToFile();
+106 |                     ListView_DeleteItem(hListMac, sel);
+107 |                 }
+108 |             } else if (LOWORD(wParam) == 5) { // Thêm Exclude
+109 |                 wchar_t exe[64];
+110 |                 GetWindowTextW(hExeInput, exe, 64);
+111 |                 if (lstrlenW(exe) > 0) {
+112 |                     ExcludeManager::GetInstance().Add(exe);
+113 |                     int count = ListView_GetItemCount(hListExe);
+114 |                     LVITEMW lvi = {0}; lvi.mask = LVIF_TEXT; lvi.iItem = count;
+115 |                     std::wstring lowerExe = exe; for (auto& c : lowerExe) c = towlower(c);
+116 |                     lvi.pszText = (LPWSTR)lowerExe.c_str();
+117 |                     ListView_InsertItem(hListExe, &lvi);
+118 |                     SetWindowTextW(hExeInput, L"");
+119 |                 }
+120 |             } else if (LOWORD(wParam) == 6) { // Xóa Exclude

@@ -6,11 +6,15 @@
 class ExcludeManager {
 public:
     static ExcludeManager& GetInstance();
+    static std::wstring NormalizeExeName(const std::wstring& exeName);
     bool IsExcluded(const std::wstring& exeName);
-    void Add(const std::wstring& exeName);
+    bool Add(const std::wstring& exeName);
     void Remove(const std::wstring& exeName);
+    bool EnsureRemoteDesktopDefaults();
     std::unordered_set<std::wstring>& GetList() { return m_excluded; }
-    void SaveToFile();
+    bool SaveToFile();
+    bool SaveToPath(const std::wstring& path) const;
+    void LoadFromPath(const std::wstring& path);
 
 private:
     ExcludeManager();

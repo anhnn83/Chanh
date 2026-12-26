@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "sessionId": "sub-172296ad-c8dd-4838-995e-93d2eae5bf32",
+  "updatedAt": "2026-12-26T12:36:28.355Z",
+  "items": [
+    {
+      "role": "user",
+      "content": "GOAL: Perform a thorough, read-only code and architecture audit of the Chanh project (D:\\Project\\Chanh) after Phase 2 completion.\n\nSCOPE:\n- Core engine & Win32 hook/injection layer: src/ChanhEngine.*, src/KeyboardHookManager.*, src/InputInjector.*, src/KeyMap.h\n- App features & persistence: src/main.cpp, src/SettingsUI.cpp, src/PasswordGuard.*, src/ExcludeManager.*, src/MacroManager.*\n- Build & security/offline posture: CMakeLists.txt, build/Release/chanh.exe (confirm /MT and 0 network DLLs)\n\nCONSTRAINTS:\n- Strictly READ-ONLY: do not edit, create, or delete any files.\n- Focus on real, verifiable bugs, edge cases, race conditions, Win32 handle/resource leaks, thread-safety issues (e.g., PasswordGuard STA thread, WinEventProc, LL keyboard hook), hotkey state machine flaws, Smart Switch / Auto-switch conflicts, and PasswordGuard reliability.\n- Prioritize findings by severity (P0 / P1 / P2) with exact file paths and line numbers.\n\nVERIFY:\n- Cite exact code locations for every finding.\n- Filter out speculative or style-only nitpicks.\n\nOUTPUT:\n- Concise structured Vietnamese report summarizing:\n  1. Overall health score / verdict\n  2. P0 (critical bugs/crashes/leaks), P1 (functional/UX bugs), P2 (minor polish/edge cases)\n  3. Concrete, minimal fix recommendations for each finding."
+    }
+  ]
+}

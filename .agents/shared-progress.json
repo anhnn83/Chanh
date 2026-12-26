@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-26T13:56:43.246Z",
+  "activeClaims": [],
+  "releasedClaimIds": [],
+  "milestones": [
+    {
+      "id": "m-dc1bc1",
+      "title": "Subagent agy",
+      "status": "completed",
+      "actor": "agy-63f87e",
+      "summary": "GOAL\nImplement Steps 1 through 6 in D:\\Project\\Chanh\\TASK_PLAN.md sequentially: replace Chanh's Vietnamese typing core with vikey_engine (from D:\\Project\\Vikey\\Engine) and KeyMap.h (from D:\\Project\\Vikey\\Windows\\App\\KeyM",
+      "nextStep": "Launch `D:\\Project\\Chanh\\build\\Release\\chanh.exe` for interactive desktop typing verification (Notepad/Chrome/VS Code) and remove obsolete `src/ChanhData.h/.cpp` once confirmed stable.",
+      "learned": [
+        {
+          "id": "lrn-738220f12d06",
+          "actor": "agy-63f87e",
+          "kind": "decision",
+          "title": "Global `Chanh",
+          "reason": ":TelexEngine g_engine` must lazy-construct `VikeyDriver` (instead of calling `vKeyInit()` in its global ctor) to avoid C++ static initialization order fiasco against `Engine.cpp`'s static `std::list` `_typingStates`; also `KEY_EMPTY` must only reset context on `vikey::unmodeledKeyEndsWord(vk)` so Shift/CapsLock presses mid-word do not clear typing state.",
+          "createdAt": "2026-12-26T10:41:23.813Z"
+        }
+      ],
+      "files": [],
+      "fileDigests": {},
+      "testsPassed": true,
+      "updatedAt": "2026-12-26T10:41:23.813Z"
+    },
+    {
+      "id": "m-1838a0",
+      "title": "Subagent agy",
+      "status": "completed",
+      "actor": "agy-3fa4dd",
+      "summary": "GOAL\nPerform a strict read-only cross-comparison between Chanh (D:\\Project\\Chanh) and Vikey (D:\\Project\\Vikey), focusing ONLY on the smart Vietnamese typing core (engine, driver integration, keymap, keyboard hook, text i",
+      "nextStep": null,
+      "files": [],
+      "fileDigests": {},
+      "testsPassed": true,
+      "updatedAt": "2026-12-26T10:47:40.771Z"
+    },
+    {
+      "id": "m-564096",
+      "title": "Subagent agy",
+      "status": "completed",
+      "actor": "agy-016284",
+      "summary": "GOAL\nPerform a strict READ-ONLY cross-comparison between Chanh (D:\\Project\\Chanh) and Vikey (D:\\Project\\Vikey), focusing ONLY on the smart Vietnamese typing core (engine, driver integration, keymap, keyboard hook, text i",
+      "nextStep": "Launch `D:\\Project\\Chanh\\build\\Release\\chanh.exe` for interactive desktop typing verification, then implement P0 fixes (`0x202F` dummy char, remove `_keyState[4]` typing debounce + fix `ToUnicode`, fix `Ctrl+Shift` chord/mouse cancel, add `",
+      "learned": [
+        {
+          "id": "lrn-bfff5b0dd2e4",
+          "actor": "agy-016284",
+          "kind": "decision",
+          "title": "Chanh's `third_party/vikey_engine` and `KeyMap.h` are 100% SHA-256 identical to Vikey's desktop ",
+          "reason": "Chanh's `third_party/vikey_engine` and `KeyMap.h` are 100% SHA-256 identical to Vikey's desktop engine (overall weighted similarity ~77%), with the remaining typing-quality gaps concentrated in Chanh's Windows hook/injection layer (`L' '` vs `0x202F` dummy char, `_keyState[4]` debounce blinding held keys, stateful `ToUnicode(..., 0)` in `WH_KEYBOARD_LL`, `Ctrl+Shift+Click` hotkey misfire, missing `HKL` non-Latin IME check, missing password-field guard, and missing `VikeyDriver` EN-mode D51 arrow round-trip).",
+          "createdAt": "2026-12-26T10:51:30.074Z"
+        }
+      ],
+      "files": [],
+      "fileDigests": {},
+      "testsPassed": true,
+      "updatedAt": "2026-12-26T10:51:30.074Z"
+    },
+    {
+      "id": "m-281f60",
+      "title": "Subagent agy",
+      "status": "completed",
+      "actor": "agy-b7cebc",
+      "summary": "GOAL\nImplement Phase 2 (Steps 1 through 8) sequentially in D:\\Project\\Chanh\\TASK_PLAN.md, build Release x64 (/MT), verify chanh.exe links zero network DLLs, run automated smoke tests covering both new Phase 2 features an",
+      "nextStep": "Close the old elevated `chanh.exe` (PID 36676), delete `D:\\Project\\Chanh\\build\\Release\\chanh_running_prev.exe`, and launch the freshly built `D:\\Project\\Chanh\\build\\Release\\chanh.exe` to manually verify the new Dashboard controls (Smart Swi",
+      "learned": [
+        {
+          "id": "lrn-4e10f8786cad",
+          "actor": "agy-b7cebc",
+          "kind": "decision",
+          "title": "Win32 `<winuser.h>` defines `MOD_SHIFT`/`MOD_CONTROL`/`MOD_ALT`/`MOD_WIN` as macros, so modifier",
+          "reason": "Win32 `<winuser.h>` defines `MOD_SHIFT`/`MOD_CONTROL`/`MOD_ALT`/`MOD_WIN` as macros, so modifier bitmask constants in headers must use non-colliding names (`FLAG_*`); EN-mode D51 arrow round-trip and `_enAfterShortcut` can be implemented cleanly in `Chanh::TelexEngine` without modifying `third_party/vikey_engine`, preserving 100% SHA-256 parity with Vikey's engine.",
+          "createdAt": "2026-12-26T11:12:30.808Z"
+        }
+      ],
+      "files": [],
+      "fileDigests": {},
+      "testsPassed": true,
+      "updatedAt": "2026-12-26T11:12:30.807Z"
+    },
+    {
+      "id": "m-a07552",
+      "title": "Subagent agy-carbon",
+      "status": "completed",
+      "actor": "agy-carbon-4b2527",
+      "summary": "GOAL: Perform a thorough, read-only code and architecture audit of the Chanh project (D:\\Project\\Chanh) after Phase 2 completion.\n\nSCOPE:\n- Core engine & Win32 hook/injection layer: src/ChanhEngine.*, src/KeyboardHookMan",
+      "nextStep": null,
+      "files": [],
+      "fileDigests": {},
+      "testsPassed": true,
+      "updatedAt": "2026-12-26T12:37:11.256Z"
+    },
+    {
+      "id": "m-0e9e52",
+      "title": "Subagent agy-carbon",
+      "status": "completed",
+      "actor": "agy-carbon-418579",
+      "summary": "GOAL: Perform a thorough, read-only code and architecture audit of the Chanh project (D:\\Project\\Chanh) after Phase 2 completion.\n\nSCOPE:\n- Core engine & Win32 hook/injection layer: src/ChanhEngine.*, src/KeyboardHookMan",
+      "nextStep": "Address P0-1/P0-2 (non-blocking debounced settings persistence and safe single-instance mutex initialization) and P1-1..P1-4 (`g_isGameFocused` early-exit before hotkey swallowing, `PasswordGuard` hotkey ordering & `FOCUS_UNKNOWN` fail-open",
+      "learned": [
+        {
+          "id": "lrn-7ccd5831cbe9",
+          "actor": "agy-carbon-418579",
+          "kind": "decision",
+          "title": "Blocking `Sleep()` retries inside `SaveSettingsToFile`/`SaveToFile` run synchronously on Chanh's",
+          "reason": "Blocking `Sleep()` retries inside `SaveSettingsToFile`/`SaveToFile` run synchronously on Chanh's `WH_KEYBOARD_LL`/`WH_MOUSE_LL` thread (risking 150–300ms global input freezes and `LowLevelHooksTimeout` eviction), `g_hotkey` currently intercepts/beeps inside `ExcludeManager` games/RDP apps, and `PasswordGuard`'s `FOCUS_UNKNOWN` fail-closed window resets `TelexEngine` on fast typing right after focus changes.",
+          "createdAt": "2026-12-26T13:25:01.069Z"
+        }
+      ],
+      "files": [],
+      "fileDigests": {},
+      "testsPassed": true,
+      "updatedAt": "2026-12-26T13:25:01.069Z"
+    },
+    {
+      "id": "m-6a31b9",
+      "title": "Subagent agy",
+      "status": "completed",
+      "actor": "agy-9386a8",
+      "summary": "GOAL: Implement Phase 3 (Steps 1 through 8) sequentially in D:\\Project\\Chanh\\TASK_PLAN.md to fix all P0, P1, and P2 findings from the agy-carbon audit (job 53a08ee8-e4ff-4808-94c3-196dffc960a0), build Release x64 (/MT), ",
+      "nextStep": "Restart the elevated `chanh.exe` tray instance with the freshly built `build/Release/chanh.exe`, remove `build/Release/chanh_running_prev.exe`, and optionally re-run the `agy-carbon` audit to confirm all P0/P1/P2 items are closed.",
+      "learned": [
+        {
+          "id": "lrn-c35d7b3f489d",
+          "actor": "agy-9386a8",
+          "kind": "decision",
+          "title": "Tracking exact per-keystroke Telex screen deltas (`inserted - deleted`, clamped to `[0, len - 1]",
+          "reason": "Tracking exact per-keystroke Telex screen deltas (`inserted - deleted`, clamped to `[0, len - 1]`) in `MacroManager` eliminates over-backspacing on composed prefixes like `ddt` (`đ`) without duplicating Telex rules, while calling `g_engine.ProcessKey(...)` directly in `main.cpp` keeps `ChanhEngine` untouched and cleanly separates temporary Auto-Switch from persistent Smart Switch.",
+          "createdAt": "2026-12-26T13:38:46.634Z"
+        }
+      ],
+      "files": [],
+      "fileDigests": {},
+      "testsPassed": true,
+      "updatedAt": "2026-12-26T13:38:46.634Z"
+    },
+    {
+      "id": "m-980e60",
+      "title": "Subagent agy-carbon",
+      "status": "completed",
+      "actor": "agy-carbon-d35d0b",
+      "summary": "GOAL: Perform a source-only read-only re-audit of the Chanh project (D:\\Project\\Chanh) to verify that all Phase 3 fixes (P0-1, P0-2, P1-1..P1-4, P2-1..P2-3) from the prior audit (job 53a08ee8-e4ff-4808-94c3-196dffc960a0)",
+      "nextStep": "Offset `SettingsControlId` in `src/SettingsUI.cpp` to start at `101` (handling `IDCANCEL` to close the window) and raise `MAX_INPUTS` in `src/InputInjector.cpp` from `512` to `1280`, then rebuild `build/Release/chanh.exe` and restart the tr",
+      "learned": [
+        {
+          "id": "lrn-dc8721db6cb2",
+          "actor": "agy-carbon-d35d0b",
+          "kind": "decision",
+          "title": "Pairing Win32 `IsDialogMessageW` with custom child control IDs starting at 1..9 collides with `I",
+          "reason": "Pairing Win32 `IsDialogMessageW` with custom child control IDs starting at 1..9 collides with `IDOK (1)` and `IDCANCEL (2)` (causing `VK_ESCAPE` to fire control ID 2, here `IDC_BTN_ADD_MACRO`), and expanding `SettingsUI` macro result capacity to 512 `wchar_t`s requires `InputInjector` `MAX_INPUTS >= 1280` because each UTF-16 code unit emits 2 `INPUT` events (down + up) plus dummy and backspaces.",
+          "createdAt": "2026-12-26T13:50:16.912Z"
+        }
+      ],
+      "files": [],
+      "fileDigests": {},
+      "testsPassed": true,
+      "updatedAt": "2026-12-26T13:50:16.912Z"
+    },
+    {
+      "id": "m-cc9244",
+      "title": "Subagent agy",
+      "status": "completed",
+      "actor": "agy-1f8b49",
+      "summary": "GOAL: Fix the 2 remaining bugs from the Phase 3 agy-carbon re-audit (job e6f85883-5aeb-4f8b-884b-b5860ad01025), rebuild Release x64 (/MT), verify PE imports (0 network DLLs, 0 dynamic CRT DLLs), and record the fixes in T",
+      "nextStep": "Launch the newly built `D:\\Project\\Chanh\\build\\Release\\chanh.exe` and perform an interactive tray check (Escape in Settings UI and long macro expansion), then commit the verified Phase 3 changes if ready.",
+      "learned": [
+        {
+          "id": "lrn-adc6043ca373",
+          "actor": "agy-1f8b49",
+          "kind": "decision",
+          "title": "Offset `SettingsControlId` to `>= 101` with compile-time `static_assert` and explicit `IDCANCEL ",
+          "reason": "Offset `SettingsControlId` to `>= 101` with compile-time `static_assert` and explicit `IDCANCEL -> DestroyWindow(hWnd)` prevents `IsDialogMessageW` Escape handling from invoking button ID `2`, while `MAX_INPUTS = 1280` prevents silent truncation of 511-code-unit macros (1088–1150 `INPUT` events).",
+          "createdAt": "2026-12-26T13:56:43.246Z"
+        }
+      ],
+      "files": [],
+      "fileDigests": {},
+      "testsPassed": true,
+      "updatedAt": "2026-12-26T13:56:43.245Z"
+    }
+  ],
+  "recentLearnings": [
+    {
+      "id": "lrn-738220f12d06",
+      "actor": "agy-63f87e",
+      "kind": "decision",
+      "title": "Global `Chanh",
+      "reason": ":TelexEngine g_engine` must lazy-construct `VikeyDriver` (instead of calling `vKeyInit()` in its global ctor) to avoid C++ static initialization order fiasco against `Engine.cpp`'s static `std::list` `_typingStates`; also `KEY_EMPTY` must only reset context on `vikey::unmodeledKeyEndsWord(vk)` so Shift/CapsLock presses mid-word do not clear typing state.",
+      "createdAt": "2026-12-26T10:41:23.813Z"
+    },
+    {
+      "id": "lrn-bfff5b0dd2e4",
+      "actor": "agy-016284",
+      "kind": "decision",
+      "title": "Chanh's `third_party/vikey_engine` and `KeyMap.h` are 100% SHA-256 identical to Vikey's desktop ",
+      "reason": "Chanh's `third_party/vikey_engine` and `KeyMap.h` are 100% SHA-256 identical to Vikey's desktop engine (overall weighted similarity ~77%), with the remaining typing-quality gaps concentrated in Chanh's Windows hook/injection layer (`L' '` vs `0x202F` dummy char, `_keyState[4]` debounce blinding held keys, stateful `ToUnicode(..., 0)` in `WH_KEYBOARD_LL`, `Ctrl+Shift+Click` hotkey misfire, missing `HKL` non-Latin IME check, missing password-field guard, and missing `VikeyDriver` EN-mode D51 arrow round-trip).",
+      "createdAt": "2026-12-26T10:51:30.074Z"
+    },
+    {
+      "id": "lrn-4e10f8786cad",
+      "actor": "agy-b7cebc",
+      "kind": "decision",
+      "title": "Win32 `<winuser.h>` defines `MOD_SHIFT`/`MOD_CONTROL`/`MOD_ALT`/`MOD_WIN` as macros, so modifier",
+      "reason": "Win32 `<winuser.h>` defines `MOD_SHIFT`/`MOD_CONTROL`/`MOD_ALT`/`MOD_WIN` as macros, so modifier bitmask constants in headers must use non-colliding names (`FLAG_*`); EN-mode D51 arrow round-trip and `_enAfterShortcut` can be implemented cleanly in `Chanh::TelexEngine` without modifying `third_party/vikey_engine`, preserving 100% SHA-256 parity with Vikey's engine.",
+      "createdAt": "2026-12-26T11:12:30.808Z"
+    },
+    {
+      "id": "lrn-7ccd5831cbe9",
+      "actor": "agy-carbon-418579",
+      "kind": "decision",
+      "title": "Blocking `Sleep()` retries inside `SaveSettingsToFile`/`SaveToFile` run synchronously on Chanh's",
+      "reason": "Blocking `Sleep()` retries inside `SaveSettingsToFile`/`SaveToFile` run synchronously on Chanh's `WH_KEYBOARD_LL`/`WH_MOUSE_LL` thread (risking 150–300ms global input freezes and `LowLevelHooksTimeout` eviction), `g_hotkey` currently intercepts/beeps inside `ExcludeManager` games/RDP apps, and `PasswordGuard`'s `FOCUS_UNKNOWN` fail-closed window resets `TelexEngine` on fast typing right after focus changes.",
+      "createdAt": "2026-12-26T13:25:01.069Z"
+    },
+    {
+      "id": "lrn-c35d7b3f489d",
+      "actor": "agy-9386a8",
+      "kind": "decision",
+      "title": "Tracking exact per-keystroke Telex screen deltas (`inserted - deleted`, clamped to `[0, len - 1]",
+      "reason": "Tracking exact per-keystroke Telex screen deltas (`inserted - deleted`, clamped to `[0, len - 1]`) in `MacroManager` eliminates over-backspacing on composed prefixes like `ddt` (`đ`) without duplicating Telex rules, while calling `g_engine.ProcessKey(...)` directly in `main.cpp` keeps `ChanhEngine` untouched and cleanly separates temporary Auto-Switch from persistent Smart Switch.",
+      "createdAt": "2026-12-26T13:38:46.634Z"
+    },
+    {
+      "id": "lrn-dc8721db6cb2",
+      "actor": "agy-carbon-d35d0b",
+      "kind": "decision",
+      "title": "Pairing Win32 `IsDialogMessageW` with custom child control IDs starting at 1..9 collides with `I",
+      "reason": "Pairing Win32 `IsDialogMessageW` with custom child control IDs starting at 1..9 collides with `IDOK (1)` and `IDCANCEL (2)` (causing `VK_ESCAPE` to fire control ID 2, here `IDC_BTN_ADD_MACRO`), and expanding `SettingsUI` macro result capacity to 512 `wchar_t`s requires `InputInjector` `MAX_INPUTS >= 1280` because each UTF-16 code unit emits 2 `INPUT` events (down + up) plus dummy and backspaces.",
+      "createdAt": "2026-12-26T13:50:16.912Z"
+    },
+    {
+      "id": "lrn-adc6043ca373",
+      "actor": "agy-1f8b49",
+      "kind": "decision",
+      "title": "Offset `SettingsControlId` to `>= 101` with compile-time `static_assert` and explicit `IDCANCEL ",
+      "reason": "Offset `SettingsControlId` to `>= 101` with compile-time `static_assert` and explicit `IDCANCEL -> DestroyWindow(hWnd)` prevents `IsDialogMessageW` Escape handling from invoking button ID `2`, while `MAX_INPUTS = 1280` prevents silent truncation of 511-code-unit macros (1088–1150 `INPUT` events).",
+      "createdAt": "2026-12-26T13:56:43.246Z"
+    }
+  ],
+  "latestHandoff": null,
+  "lastTouchByActor": {
+    "cloud-d3d55a5c": {
+      "actor": "cloud-d3d55a5c",
+      "files": [
+        "TASK_PLAN.md"
+      ],
+      "fileDigests": {
+        "TASK_PLAN.md": "a73b61ae0844c265"
+      },
+      "summary": "Modified TASK_PLAN.md",
+      "testsPassed": null,
+      "exitCode": null,
+      "updatedAt": "2026-12-26T13:30:50.358Z"
+    }
+  }
+}

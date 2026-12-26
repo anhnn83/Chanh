@@ -1,0 +1,38 @@
+{
+  "revision": 0,
+  "executionMode": "task_mode",
+  "goal": "",
+  "qualityStandard": {
+    "minScore": 90,
+    "requireSyntaxPass": true,
+    "requireStructuralPass": true,
+    "requireVerificationPass": true,
+    "criteria": [],
+    "invariants": []
+  },
+  "wbs": [],
+  "risks": [],
+  "cycle": {
+    "number": 1,
+    "phase": "plan",
+    "hypothesis": "",
+    "planSummary": "",
+    "doSummary": "",
+    "touchedFiles": [],
+    "checkResults": {
+      "syntaxPassed": true,
+      "structuralPassed": true,
+      "verificationPassed": false,
+      "exitCode": null,
+      "gapsFound": [],
+      "score": 0,
+      "grade": "Pending",
+      "passedAllGates": false
+    },
+    "actDecision": "",
+    "improvements": "",
+    "startedAt": "2026-12-26T10:26:44.465Z",
+    "updatedAt": "2026-12-26T10:26:44.465Z"
+  },
+  "history": []
+}

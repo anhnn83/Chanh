@@ -1,0 +1,35 @@
+#pragma once
+#include <windows.h>
+#include <functional>
+#include <memory>
+#include "InputInjector.h"
+#include "KeyboardHookManager.h"
+
+class VikeyDriver;
+
+namespace Chanh {
+
+class TelexEngine {
+public:
+    using LanguageCallback = std::function<void(bool vietnamese)>;
+
+    TelexEngine();
+    ~TelexEngine();
+
+    void OnKeyDown(ChanhIME::InputHookManager* sender, ChanhIME::HookKeyEventArgs& e);
+    void OnKeyUp(ChanhIME::InputHookManager* sender, ChanhIME::HookKeyEventArgs& e);
+    void ResetFull();
+    void ManualSwitch(double nowSeconds);
+    void SyncSettings();
+    void SetLanguageCallback(LanguageCallback cb);
+    bool IsVietnamese() const;
+
+private:
+    VikeyDriver& Driver();
+    void ApplySettingsToDriver();
+
+    std::unique_ptr<VikeyDriver> _driver;
+    LanguageCallback _onLanguageChanged;
+};
+
+} // namespace Chanh

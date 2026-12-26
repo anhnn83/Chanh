@@ -1,0 +1,202 @@
+{
+  "version": "7.1.0",
+  "updatedAt": 1798293203927,
+  "lastActivityAt": 1798293203800,
+  "promptsObserved": 32,
+  "sessions": [
+    {
+      "sessionId": "bb2fd07b-aeb0-4411-81bc-f1b5ff324714",
+      "startedAt": 1798280804481,
+      "lastSeenAt": 1798280993510,
+      "prompts": 1,
+      "usedTools": [
+        "list_dir",
+        "read_file"
+      ]
+    },
+    {
+      "sessionId": "512675f2-6fe0-443f-8d2c-5caaf9f52473",
+      "startedAt": 1798280814037,
+      "lastSeenAt": 1798281140534,
+      "prompts": 1,
+      "usedTools": [
+        "list_dir",
+        "read_file",
+        "read_files",
+        "task_plan",
+        "task_checkpoint"
+      ]
+    },
+    {
+      "sessionId": "81fd9a53-aae9-4e52-8482-4def114b294b",
+      "startedAt": 1798281000417,
+      "lastSeenAt": 1798281000417,
+      "prompts": 1,
+      "usedTools": [
+        "read_file"
+      ]
+    },
+    {
+      "sessionId": "9197b55b-e960-4560-bcaa-cae5c1b137fb",
+      "startedAt": 1798281218196,
+      "lastSeenAt": 1798282978780,
+      "prompts": 3,
+      "usedTools": [
+        "workspace_bootstrap",
+        "native_job_status",
+        "batch_action"
+      ]
+    },
+    {
+      "sessionId": "61e638a3-e3b6-422e-bd4c-7d5d8e7032f7",
+      "startedAt": 1798281247698,
+      "lastSeenAt": 1798282882329,
+      "prompts": 3,
+      "usedTools": [
+        "subagent_exec",
+        "native_job_status"
+      ]
+    },
+    {
+      "sessionId": "e498075b-9784-4af7-bf7d-2c645c43ac9b",
+      "startedAt": 1798281320100,
+      "lastSeenAt": 1798283003904,
+      "prompts": 4,
+      "usedTools": [
+        "native_job_status"
+      ]
+    },
+    {
+      "sessionId": "7b5d4e1d-fbf1-4586-bbe1-33f7b50b745e",
+      "startedAt": 1798281396396,
+      "lastSeenAt": 1798282930226,
+      "prompts": 3,
+      "usedTools": [
+        "native_job_status",
+        "read_files",
+        "dsh_exec"
+      ]
+    },
+    {
+      "sessionId": "7f338edb-c0e3-4d9e-bbec-884a56a621f7",
+      "startedAt": 1798284334185,
+      "lastSeenAt": 1798284334185,
+      "prompts": 1,
+      "usedTools": [
+        "workspace_bootstrap"
+      ]
+    },
+    {
+      "sessionId": "2fb3ed49-2893-4709-b5d9-1b32c53e9da9",
+      "startedAt": 1798284338479,
+      "lastSeenAt": 1798284338479,
+      "prompts": 1,
+      "usedTools": [
+        "read_file"
+      ]
+    },
+    {
+      "sessionId": "8b996361-4f69-44ab-b2c9-73b667c28527",
+      "startedAt": 1798284345107,
+      "lastSeenAt": 1798284345107,
+      "prompts": 1,
+      "usedTools": [
+        "dsh_exec"
+      ]
+    },
+    {
+      "sessionId": "172296ad-c8dd-4838-995e-93d2eae5bf32",
+      "startedAt": 1798288588411,
+      "lastSeenAt": 1798289937856,
+      "prompts": 2,
+      "usedTools": [
+        "subagent_exec",
+        "list_workspaces"
+      ]
+    },
+    {
+      "sessionId": "d3d55a5c-f26b-45f7-860b-672bb7d9b1df",
+      "startedAt": 1798288741823,
+      "lastSeenAt": 1798293122822,
+      "prompts": 5,
+      "usedTools": [
+        "native_job_status",
+        "git_ops",
+        "batch_action",
+        "subagent_exec"
+      ]
+    },
+    {
+      "sessionId": "60694de8-fb36-41ed-8a44-06671597923a",
+      "startedAt": 1798290079377,
+      "lastSeenAt": 1798292424083,
+      "prompts": 3,
+      "usedTools": [
+        "list_workspaces",
+        "native_job_status"
+      ]
+    },
+    {
+      "sessionId": "516bec6f-c647-406e-9d80-0340e17ec4ca",
+      "startedAt": 1798290680125,
+      "lastSeenAt": 1798292424918,
+      "prompts": 2,
+      "usedTools": [
+        "subagent_exec",
+        "read_file"
+      ]
+    },
+    {
+      "sessionId": "ba659fd0-a2d6-4baa-87cd-c3b1c4766c3d",
+      "startedAt": 1798293203800,
+      "lastSeenAt": 1798293203800,
+      "prompts": 1,
+      "usedTools": [
+        "subagent_exec"
+      ]
+    }
+  ],
+  "toolPruner": {
+    "proposedDenyList": [
+      "check_syntax",
+      "read_symbol",
+      "snapshot_manager",
+      "autoslide_deck",
+      "task_scheduler"
+    ],
+    "activeDenyList": [
+      "check_syntax",
+      "snapshot_manager"
+    ],
+    "restoredPinnedTools": [
+      "git_ops"
+    ],
+    "lastProposedAt": 1798293203800,
+    "lastActivatedAt": 1798288543108
+  },
+  "envFacts": {},
+  "instincts": {
+    "promotedShards": {},
+    "lastClusteredAt": null
+  },
+  "turnGuard": {
+    "cleanTurnSamples": [
+      3,
+      3,
+      2,
+      1,
+      3,
+      2,
+      1,
+      5,
+      3,
+      1,
+      1,
+      1,
+      1,
+      2,
+      1
+    ],
+    "redirectsEmitted": 0
+  }
+}

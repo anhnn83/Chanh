@@ -1,0 +1,97 @@
+#include "InputInjector.h"
+
+// Buffer capacity for multi-word auto-switch look-back replacements + backspaces + dummy.
+static constexpr int MAX_INPUTS = 512;
+
+namespace ChanhIME {
+
+// ---------------------------------------------------------------------------
+// Internal helper – fill an INPUT for a Unicode keydown/keyup pair.
+// ---------------------------------------------------------------------------
+static void FillUnicodeInput(INPUT* inp, wchar_t ch, DWORD flags) {
+    inp->type           = INPUT_KEYBOARD;
+    inp->ki.wVk         = 0;
+    inp->ki.wScan       = (WORD)ch;
+    inp->ki.dwFlags     = flags | KEYEVENTF_UNICODE;
+    inp->ki.time        = 0;
+    inp->ki.dwExtraInfo = InputInjector::MAGIC_EXTRA_INFO;
+}
+
+static bool IsExtendedVk(WORD vk) {
+    switch (vk) {
+        case VK_INSERT: case VK_DELETE: case VK_HOME: case VK_END:
+        case VK_PRIOR:  case VK_NEXT:
+        case VK_LEFT:   case VK_RIGHT:  case VK_UP:   case VK_DOWN:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Internal helper – fill an INPUT for a virtual-key keydown/keyup pair.
+// ---------------------------------------------------------------------------
+static void FillVkInput(INPUT* inp, WORD vk, DWORD flags) {
+    inp->type           = INPUT_KEYBOARD;
+    inp->ki.wVk         = vk;
+    inp->ki.wScan       = (WORD)MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
+    inp->ki.dwFlags     = flags | (IsExtendedVk(vk) ? KEYEVENTF_EXTENDEDKEY : 0);
+    inp->ki.time        = 0;
+    inp->ki.dwExtraInfo = InputInjector::MAGIC_EXTRA_INFO;
+}
+
+// ---------------------------------------------------------------------------
+// ReplaceText – the core batched injection.
+// ---------------------------------------------------------------------------
+void InputInjector::ReplaceText(int backspaceCount, const wchar_t* newText, int newTextLen, WORD trailingVk) {
+    if (backspaceCount <= 0 && newTextLen <= 0 && trailingVk == 0) return;
+
+    INPUT inputs[MAX_INPUTS];
+    int idx = 0;
+
+    // 1. Dummy character to break browser/Excel autocomplete selection.
+    bool useDummy = (backspaceCount > 0);
+    if (useDummy && idx + 1 < MAX_INPUTS) {
+        FillUnicodeInput(&inputs[idx++], L' ', 0);               // Dummy down
+        FillUnicodeInput(&inputs[idx++], L' ', KEYEVENTF_KEYUP); // Dummy up
+    }
+
+    // 2. DELETION (Erase the dummy + the original characters)
+    int totalBs = backspaceCount + (useDummy ? 1 : 0);
+    for (int i = 0; i < totalBs && idx + 1 < MAX_INPUTS; i++) {
+        FillVkInput(&inputs[idx++], VK_BACK, 0);
+        FillVkInput(&inputs[idx++], VK_BACK, KEYEVENTF_KEYUP);
+    }
+
+    // 3. INSERTION (New Text)
+    // Separate trailing L'\n' / L'\t' and send via VK_RETURN / VK_TAB instead of KEYEVENTF_UNICODE.
+    WORD trailingSpecialVk = trailingVk;
+    int textLen = newTextLen;
+    if (textLen > 0 && newText != nullptr && trailingSpecialVk == 0) {
+        wchar_t lastCh = newText[textLen - 1];
+        if (lastCh == L'\n') {
+            trailingSpecialVk = VK_RETURN;
+            textLen--;
+        } else if (lastCh == L'\t') {
+            trailingSpecialVk = VK_TAB;
+            textLen--;
+        }
+    }
+
+    for (int i = 0; i < textLen && idx + 1 < MAX_INPUTS; i++) {
+        FillUnicodeInput(&inputs[idx++], newText[i], 0);
+        FillUnicodeInput(&inputs[idx++], newText[i], KEYEVENTF_KEYUP);
+    }
+
+    if (trailingSpecialVk != 0 && idx + 1 < MAX_INPUTS) {
+        FillVkInput(&inputs[idx++], trailingSpecialVk, 0);
+        FillVkInput(&inputs[idx++], trailingSpecialVk, KEYEVENTF_KEYUP);
+    }
+
+    // 4. PURE ATOMIC INJECTION (Send everything in 1 tick)
+    if (idx > 0) {
+        SendInput((UINT)idx, inputs, sizeof(INPUT));
+    }
+}
+
+} // namespace ChanhIME

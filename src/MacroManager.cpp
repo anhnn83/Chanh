@@ -1,6 +1,8 @@
 #include "MacroManager.h"
 #include "InputInjector.h"
+#include <algorithm>
 #include <fstream>
+#include <sstream>
 #include <windows.h>
 
 // --- HÀM CÔNG CỤ XỬ LÝ UNICODE/UTF-8 ---
@@ -27,31 +29,39 @@ MacroManager& MacroManager::GetInstance() {
 }
 
 MacroManager::MacroManager() {
-    wchar_t path[MAX_PATH];
+    wchar_t path[MAX_PATH] = {};
     GetModuleFileNameW(NULL, path, MAX_PATH);
     std::wstring exePath(path);
     size_t pos = exePath.find_last_of(L"\\/");
-    m_filePath = exePath.substr(0, pos) + L"\\chanh_macros.txt";
+    m_filePath = (pos == std::wstring::npos) ? L"chanh_macros.txt" : (exePath.substr(0, pos) + L"\\chanh_macros.txt");
 
     LoadFromFile();
-
-    if (m_macros.empty()) {
-        m_macros[L"11"] = L"2";
-        m_macros[L"=))"] = L"\xD83D\xDE01";
-        SaveToFile();
-    }
 }
 
-void MacroManager::LoadFromFile() {
+void MacroManager::LoadFromPath(const std::wstring& path) {
     m_macros.clear();
-    std::ifstream file(m_filePath, std::ios::binary); // Đọc Binary chống lỗi
+    std::ifstream file(path, std::ios::binary);
     if (!file.is_open()) return;
-    
+
     std::string line;
     while (std::getline(file, line)) {
-        if (!line.empty() && line.back() == '\r') line.pop_back(); // Xóa ký tự xuống dòng rác
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+
         std::wstring wline = Utf8ToW(line);
-        size_t delim = wline.find(L"=");
+        size_t delim = wline.find(L'\t');
+        if (delim == std::wstring::npos && wline.size() >= 3) {
+            // Legacy '=' format fallback:
+            // Skip index 0 so triggers starting with '=' (e.g. "=))=😁") stay intact,
+            // and consume consecutive '=' so triggers ending with '=' (e.g. "!==≠") stay intact.
+            delim = wline.find(L'=', 1);
+            if (delim != std::wstring::npos) {
+                while (delim + 1 < wline.size() && wline[delim + 1] == L'=') {
+                    ++delim;
+                }
+            }
+        }
+
         if (delim != std::wstring::npos) {
             std::wstring trigger = wline.substr(0, delim);
             std::wstring result = wline.substr(delim + 1);
@@ -62,47 +72,106 @@ void MacroManager::LoadFromFile() {
     }
 }
 
-void MacroManager::SaveToFile() {
-    int retries = 3;
-    while (retries > 0) {
-        // Ép mở file để ghi lại từ đầu (trunc), tránh lỗi ghi đè rác
-        std::ofstream file(m_filePath, std::ios::out | std::ios::trunc | std::ios::binary);
-        if (file.is_open()) {
-            for (const auto& pair : m_macros) {
-                std::string line = WToUtf8(pair.first) + "=" + WToUtf8(pair.second) + "\r\n";
-                file.write(line.c_str(), line.size());
-            }
-            file.flush();
-            file.close();
-            return;
-        }
-        Sleep(100); // Nếu file bị khóa (bởi Antivirus/OneDrive), đợi 100ms rồi thử lại
-        retries--;
+void MacroManager::LoadFromFile() {
+    LoadFromPath(m_filePath);
+}
+
+bool MacroManager::SaveToPath(const std::wstring& path) const {
+    std::ostringstream oss;
+    for (const auto& pair : m_macros) {
+        if (pair.first.empty() || pair.second.empty()) continue;
+        oss << WToUtf8(pair.first) << "\t" << WToUtf8(pair.second) << "\r\n";
     }
-    // Báo lỗi nếu đã cố thử 3 lần mà vẫn bị chặn
-    MessageBoxW(NULL, L"L\u1ed7i: Kh\u00f4ng th\u1ec3 ghi file chanh_macros.txt! Vui l\u00f2ng \u0111\u00f3ng c\u00e1c ph\u1ea7n m\u1ec1m kh\u00e1c \u0111ang m\u1edf file n\u00e0y.", L"Chanh - C\u1ea3nh b\u00e1o", MB_OK | MB_ICONWARNING);
+
+    const std::string content = oss.str();
+    const std::wstring tmpPath = path + L".tmp";
+    {
+        std::ofstream file(tmpPath, std::ios::out | std::ios::trunc | std::ios::binary);
+        if (!file.is_open()) return false;
+        if (!content.empty()) {
+            file.write(content.data(), static_cast<std::streamsize>(content.size()));
+        }
+        file.flush();
+        if (!file.good()) {
+            file.close();
+            DeleteFileW(tmpPath.c_str());
+            return false;
+        }
+    }
+    if (!MoveFileExW(tmpPath.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        DeleteFileW(tmpPath.c_str());
+        return false;
+    }
+    return true;
+}
+
+bool MacroManager::SaveToFile() {
+    return SaveToPath(m_filePath);
 }
 
 void MacroManager::ResetBuffer() {
     m_recentChars.clear();
+    m_recentDeltas.clear();
 }
 
-bool MacroManager::ProcessChar(wchar_t ch) {
-    if (ch == 0) return false;
+size_t MacroManager::MaxTriggerLength() const {
+    size_t maxLen = 0;
+    for (const auto& pair : m_macros) {
+        if (pair.first.size() > maxLen) {
+            maxLen = pair.first.size();
+        }
+    }
+    return maxLen;
+}
 
-    m_recentChars += ch;
-    if (m_recentChars.length() > 3) m_recentChars.erase(0, 1); 
+void MacroManager::SetLastCharScreenDelta(int delta) {
+    if (!m_recentDeltas.empty()) {
+        m_recentDeltas.back() = delta;
+    }
+}
+
+bool MacroManager::MatchChar(wchar_t ch, std::wstring& outText, int& outBsCount) {
+    if (ch == 0 || m_macros.empty()) return false;
+
+    const size_t maxLen = MaxTriggerLength();
+    if (maxLen == 0) return false;
+
+    m_recentChars.push_back(ch);
+    m_recentDeltas.push_back(1);
+    if (m_recentChars.length() > maxLen) {
+        const size_t excess = m_recentChars.length() - maxLen;
+        m_recentChars.erase(0, excess);
+        m_recentDeltas.erase(m_recentDeltas.begin(),
+                             m_recentDeltas.begin() + static_cast<std::ptrdiff_t>(excess));
+    }
 
     for (size_t len = m_recentChars.length(); len > 0; --len) {
-        std::wstring trigger = m_recentChars.substr(m_recentChars.length() - len);
+        const size_t start = m_recentChars.length() - len;
+        std::wstring trigger = m_recentChars.substr(start);
         auto it = m_macros.find(trigger);
-        
         if (it != m_macros.end()) {
-            int bsCount = (int)len - 1;
-            ChanhIME::InputInjector::ReplaceText(bsCount, it->second.c_str(), (int)it->second.length());
+            int bsCount = 0;
+            for (size_t i = start; i + 1 < m_recentDeltas.size(); ++i) {
+                bsCount += m_recentDeltas[i];
+            }
+            const int maxBs = static_cast<int>(len) - 1;
+            if (bsCount < 0) bsCount = 0;
+            if (bsCount > maxBs) bsCount = maxBs;
+
+            outBsCount = bsCount;
+            outText = it->second;
             ResetBuffer();
             return true;
         }
     }
     return false;
+}
+
+bool MacroManager::ProcessChar(wchar_t ch) {
+    std::wstring replacement;
+    int bsCount = 0;
+    if (!MatchChar(ch, replacement, bsCount)) return false;
+
+    ChanhIME::InputInjector::ReplaceText(bsCount, replacement.c_str(), static_cast<int>(replacement.length()));
+    return true;
 }

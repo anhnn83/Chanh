@@ -1,0 +1,157 @@
+#include "ChanhEngine.h"
+#include "Driver.h"
+#include "KeyMap.h"
+#include <string>
+
+// ---------------------------------------------------------------------------
+// Global engine variables required by vikey_engine (Engine.h).
+// 100% offline configuration: no telemetry, no smart-switch registry I/O.
+// ---------------------------------------------------------------------------
+int vLanguage = 1;
+int vSwitchKeyStatus = 0;
+int vCheckSpelling = 1;
+int vUseModernOrthography = 1;
+int vRestoreIfWrongSpelling = 1;
+int vFixRecommendBrowser = 1;
+int vUseSmartSwitchKey = 0;
+int vOtherLanguage = 0;
+int vAutoSwitchByTyping = 1;
+
+// Chanh settings defined in main.cpp
+extern bool g_normalizeTone;
+extern bool g_shortcutW;
+extern bool g_autoSwitch;
+
+namespace Chanh {
+
+static bool IsLetterVk(DWORD vk) {
+    return vk >= 'A' && vk <= 'Z';
+}
+
+static char16_t RawTypedChar(Uint16 key, bool shift) {
+    if (key == KEY_RETURN || key == KEY_ENTER) return u'\n';
+    return static_cast<char16_t>(keyCodeToCharacter(key | (shift ? CAPS_MASK : 0)));
+}
+
+TelexEngine::TelexEngine() = default;
+
+TelexEngine::~TelexEngine() = default;
+
+VikeyDriver& TelexEngine::Driver() {
+    if (!_driver) {
+        _driver = std::make_unique<VikeyDriver>();
+        _driver->pauseAfterManual = 5.0;
+        ApplySettingsToDriver();
+    }
+    return *_driver;
+}
+
+void TelexEngine::ApplySettingsToDriver() {
+    vUseModernOrthography = g_normalizeTone ? 1 : 0;
+    vTelexStyle = g_shortcutW ? 0 : 1; // 0 = Telex chuẩn (w = ư), 1 = Simple Telex 1 (w = w)
+    vCheckSpelling = 1;
+    vSetCheckSpelling();
+    vRestoreIfWrongSpelling = 1;
+    vTeencode = 1;
+    vFixRecommendBrowser = 1;
+
+    if (_driver) {
+        _driver->autoSwitch = g_autoSwitch;
+    }
+    vAutoSwitchByTyping = g_autoSwitch ? 1 : 0;
+}
+
+void TelexEngine::SyncSettings() {
+    (void)Driver();
+    ApplySettingsToDriver();
+}
+
+void TelexEngine::SetLanguageCallback(LanguageCallback cb) {
+    _onLanguageChanged = std::move(cb);
+}
+
+bool TelexEngine::IsVietnamese() const {
+    return _driver ? (_driver->language() == 1) : (vLanguage == 1);
+}
+
+void TelexEngine::ResetFull() {
+    if (_driver) {
+        _driver->resetContext();
+    }
+}
+
+void TelexEngine::ManualSwitch(double nowSeconds) {
+    Driver().manualSwitch(nowSeconds);
+}
+
+void TelexEngine::OnKeyDown(ChanhIME::InputHookManager* /*sender*/, ChanhIME::HookKeyEventArgs& e) {
+    VikeyDriver& drv = Driver();
+
+    // Keys not modeled by vikey_engine that still terminate a word (e.g. numpad operators).
+    if (vikey::unmodeledKeyEndsWord(e.keyCode)) {
+        drv.resetContext();
+        return;
+    }
+
+    const Uint16 key = vikey::engineKey(e.keyCode);
+    if (key == KEY_EMPTY) {
+        return;
+    }
+
+    const bool shiftDown = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+    const bool capsOn = (GetKeyState(VK_CAPITAL) & 0x0001) != 0;
+    const bool shift = shiftDown ^ (IsLetterVk(e.keyCode) && capsOn);
+    const double nowSeconds = static_cast<double>(GetTickCount64()) / 1000.0;
+
+    VKEdit edit = drv.press(key, shift, nowSeconds);
+
+    // Optimize pass-through: if the edit only represents the original raw keystroke
+    // (no deletion/rewrite/tone/auto-switch/undo), let Windows handle it naturally.
+    bool isPassThrough = false;
+    const char16_t rawCh = RawTypedChar(key, shift);
+    if (key == KEY_DELETE) {
+        isPassThrough = (edit.deleteCount <= 1 && edit.text.empty());
+    } else if (edit.deleteCount == 0) {
+        if (rawCh == 0) {
+            isPassThrough = edit.text.empty();
+        } else {
+            isPassThrough = (edit.text.size() == 1 && edit.text[0] == rawCh);
+        }
+    }
+
+    if (!isPassThrough) {
+        e.handled = true;
+
+        std::wstring out;
+        out.reserve(edit.text.size() + 1);
+        for (char16_t ch : edit.text) {
+            out.push_back(static_cast<wchar_t>(ch));
+        }
+
+        WORD trailingVk = 0;
+        if (rawCh == 0 && key != KEY_DELETE) {
+            if (e.keyCode == VK_TAB) {
+                out.push_back(L'\t');
+            } else {
+                trailingVk = static_cast<WORD>(e.keyCode);
+            }
+        }
+
+        ChanhIME::InputInjector::ReplaceText(
+            edit.deleteCount,
+            out.c_str(),
+            static_cast<int>(out.size()),
+            trailingVk
+        );
+    }
+
+    if (edit.languageChanged && _onLanguageChanged) {
+        _onLanguageChanged(_driver->language() == 1);
+    }
+}
+
+void TelexEngine::OnKeyUp(ChanhIME::InputHookManager* /*sender*/, ChanhIME::HookKeyEventArgs& /*e*/) {
+    // VikeyDriver processes everything on key-down.
+}
+
+} // namespace Chanh

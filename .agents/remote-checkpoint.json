@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "root": "D:\\Project\\Chanh",
+  "workspace": "Chanh",
+  "revision": 14,
+  "agentId": "subagent:agy",
+  "goal": "Hoàn thiện lớp Win32 Hook/Injection, Smart Switch, Password Guard (tùy chọn), Phím tắt chuyển bộ gõ tùy chỉnh và lưu cấu hình cho Chanh (D:\\Project\\Chanh), giữ nguyên kiến trúc offline 100%, /MT, ExcludeManager và MacroManager.",
+  "summary": "Subagent agy [skills: ponytail]: GOAL: Fix the 2 remaining bugs from the Phase 3 agy-carbon re-audit (job e6f85883-5aeb-4f8b-884b-b5860ad01025), rebuild Release x64 (/MT), verify PE imports (0 ",
+  "nextStep": "Launch the newly built `D:\\Project\\Chanh\\build\\Release\\chanh.exe` and perform an interactive tray check (Escape in Settings UI and long macro expansion), then commit the verified Phase 3 changes if ready.",
+  "verification": "TASK_PLAN.md đã được cập nhật đầy đủ Giai đoạn 2 tại D:\\Project\\Chanh\\TASK_PLAN.md.",
+  "fileManifest": {
+    "TASK_PLAN.md": {
+      "sha256": "a73b61ae0844c265",
+      "mtimeMs": 1798291850353,
+      "size": 13040
+    }
+  },
+  "updatedAt": 1798293403241
+}
